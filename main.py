@@ -128,7 +128,6 @@ def clean_retail_data(input_file, output_dir):
     print(f"保留率: {stats['保留率']}")
     
     # 7. 导出清洗后的结果
-    # 确保输出目录存在
     output_dir.mkdir(parents=True, exist_ok=True)
     
     # 导出为CSV
@@ -142,7 +141,7 @@ def clean_retail_data(input_file, output_dir):
         json.dump(stats, f, ensure_ascii=False, indent=2)
     print(f"统计信息已导出到: {output_json}")
     
-    # 8. 输出基础清洗统计信息到文本文件
+    # 8. 输出基础清洗统计信息到文本文件（修复版）
     output_txt = output_dir / "summary.txt"
     with open(output_txt, 'w', encoding='utf-8') as f:
         f.write("=" * 60 + "\n")
@@ -168,16 +167,33 @@ def clean_retail_data(input_file, output_dir):
         f.write(f"总删除记录数: {stats['总删除记录数']:,}\n")
         f.write(f"数据保留率: {stats['保留率']}\n")
         
-        # 添加数据质量信息
+        # 添加数据质量检查（修复：确保只统计清洗后的有效数据）
         if final_count > 0:
             f.write("\n" + "-" * 60 + "\n")
-            f.write("数据质量检查:\n")
+            f.write("清洗后数据质量检查:\n")
             f.write("-" * 60 + "\n")
             f.write(f"Customer ID空值数: {df['Customer ID'].isna().sum():,}\n")
-            f.write(f"Quantity最小值: {df['Quantity'].min():,.0f}\n")
+            
+            # 修复：确认 Quantity 和 Price 的最小值 > 0
+            qty_min = df['Quantity'].min()
+            price_min = df['Price'].min()
+            
+            f.write(f"Quantity最小值: {qty_min:,.0f}\n")
             f.write(f"Quantity最大值: {df['Quantity'].max():,.0f}\n")
-            f.write(f"Price最小值: {df['Price'].min():.2f}\n")
+            f.write(f"Price最小值: {price_min:.4f}\n")
             f.write(f"Price最大值: {df['Price'].max():.2f}\n")
+            
+            # 添加验证说明
+            if qty_min > 0:
+                f.write(f"✓ Quantity验证通过（最小值 {qty_min:.0f} > 0）\n")
+            else:
+                f.write(f"⚠ Quantity警告（存在 ≤ 0 的值）\n")
+            
+            if price_min > 0:
+                f.write(f"✓ Price验证通过（最小值 {price_min:.4f} > 0）\n")
+            else:
+                f.write(f"⚠ Price警告（存在 ≤ 0 的值）\n")
+            
             f.write(f"日期范围: {df['InvoiceDate'].min()} 至 {df['InvoiceDate'].max()}\n")
     
     print(f"文本报告已导出到: {output_txt}")
@@ -187,7 +203,6 @@ def clean_retail_data(input_file, output_dir):
 
 def main():
     """主函数"""
-    # 定义可能的路径
     possible_paths = [
         Path("scripts/data"),
         Path("data"),
@@ -217,7 +232,6 @@ def main():
     
     output_dir = Path("output")
     
-    # 如果有多个CSV文件，让用户选择或使用第一个
     if len(csv_files) > 1:
         print(f"\n找到多个CSV文件:")
         for i, file in enumerate(csv_files, 1):
@@ -228,12 +242,10 @@ def main():
     print(f"\n开始处理: {input_file.name}")
     print("-" * 60)
     
-    # 执行清洗
     try:
         cleaned_df = clean_retail_data(input_file, output_dir)
         
         if cleaned_df is not None and len(cleaned_df) > 0:
-            # 显示数据预览
             print("\n" + "=" * 60)
             print("清洗后数据预览（前5行）:")
             print("=" * 60)
@@ -243,6 +255,24 @@ def main():
             
             print("\n数据信息:")
             print(cleaned_df.info())
+            
+            # 添加验证输出
+            print("\n" + "=" * 60)
+            print("数据质量验证:")
+            print("=" * 60)
+            print(f"Quantity最小值: {cleaned_df['Quantity'].min():.0f}")
+            print(f"Price最小值: {cleaned_df['Price'].min():.4f}")
+            
+            if cleaned_df['Quantity'].min() > 0:
+                print("✓ Quantity验证通过（全部 > 0）")
+            else:
+                print("✗ Quantity验证失败（存在 ≤ 0 的值）")
+            
+            if cleaned_df['Price'].min() > 0:
+                print("✓ Price验证通过（全部 > 0）")
+            else:
+                print("✗ Price验证失败（存在 ≤ 0 的值）")
+            
             print("\n✅ 数据清洗完成！")
         else:
             print("\n❌ 数据清洗失败或结果为空")

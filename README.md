@@ -1,20 +1,73 @@
-好的，我帮你把这个模板完善成一段连贯、专业的内容：
-
-```markdown
 # 电商零售数据清洗项目
 
 ## 项目简介
 
-这是一个使用 Python 和 pandas 完成的电商零售数据清洗项目，基于 UCI Machine Learning Repository 的 Online Retail II 数据集进行开发。项目旨在通过系统化的数据清洗流程，移除原始数据中的重复记录、空值和异常值，标准化数据格式，最终输出高质量的清洗后数据，为后续的数据分析和商业智能应用提供可靠的数据基础。整个清洗过程处理了约52万条交易记录，最终保留率约为76.5%，并自动生成了详细的清洗统计报告。
+使用 Python 和 pandas 对 UCI Online Retail II 数据集进行数据清洗，输出高质量清洗数据及统计报告。
 
-## 我完成的内容
+## 完成内容
 
-在本项目中，我完整实现了数据清洗的八个核心步骤：首先使用 pandas 读取原始 CSV 数据文件，通过 `drop_duplicates()` 方法删除完全重复的记录；接着使用 `dropna()` 方法过滤掉 Customer ID 为空的无效记录；然后通过布尔索引筛选出 Quantity 和 Price 均大于零的有效交易记录，排除了退货、录入错误等异常数据；最后使用 `pd.to_datetime()` 将 InvoiceDate 列统一转换为标准的日期时间格式。完成数据清洗后，我将处理后的数据导出为 CSV 文件保存在 output 目录，同时生成 JSON 和 TXT 两种格式的统计报告，详细记录了每一步的删除数量、数据保留率和质量检查结果。此外，我还添加了多路径自动查找数据文件、异常处理机制和数据验证功能，确保程序的健壮性和易用性。
+- 读取 CSV 数据文件（支持 latin1 编码）
+- 删除完全重复的记录
+- 过滤 Customer ID 为空的记录
+- 筛选 Quantity > 0 且 Price > 0 的有效交易
+- 标准化 InvoiceDate 日期格式
+- 导出清洗后的 CSV 文件
+- 生成 JSON 和 TXT 格式的统计报告
+- 添加多路径自动查找和异常处理
 
-## 我的实现思路
+## 数据清洗结果
 
-在实现这个项目时，我采用了模块化的设计思路，将整个清洗流程拆分为数据读取、重复处理、空值过滤、异常值排除、格式标准化和结果导出六个阶段。在数据读取阶段，考虑到原始数据可能包含欧洲字符集，我选择了 latin1 编码而不是默认的 UTF-8，成功避免了乱码问题。在清洗阶段，我按照先去重再过滤的顺序执行操作，这样既能保证数据质量，又能提高处理效率，因为先去除重复行可以减少后续步骤需要处理的数据量。对于 Customer ID 为空的记录，我认为这些数据无法关联到具体客户，对客户行为分析没有价值，因此直接删除；对于 Quantity 和 Price 小于等于零的记录，我判断这些可能是退货交易或数据录入错误，也需要排除。在导出结果时，我使用了 pathlib 库来管理文件路径，确保程序在 Windows、macOS 和 Linux 系统上都能正常运行。统计信息的输出采用了结构化的 JSON 格式便于程序读取，同时也生成了人类可读的 TXT 格式报告，方便快速查看清洗效果。整个程序的运行结果清晰地显示：原始数据525461条，经过清洗后保留了402000条有效记录，总删除123461条，保留率76.50%，成功完成了数据质量提升的目标。
+| 指标 | 数量 |
+|------|------|
+| 原始数据 | 525,461 条 |
+| 清洗后保留 | 402,000 条 |
+| 删除记录 | 123,461 条 |
+| 保留率 | 76.50% |
 
 ## 运行方式
 
-运行本项目非常简单，只需四个步骤即可完成。第一步，在项目根目录下打开终端，执行 `python -m venv .venv` 创建 Python 虚拟环境，然后根据你的操作系统激活虚拟环境（Windows 系统执行 `.venv\Scripts\activate`，macOS 或 Linux 系统执行 `source .venv/bin/activate`）。第二步，执行 `pip install -r requirements.txt` 安装项目所需的依赖包，主要包括 pandas 和 numpy 两个核心库。第三步，将从 UCI 官网下载的 `online_retail_II.csv` 数据文件放置到 `scripts/data/` 目录下，程序会自动检测并读取该文件。第四步，在终端中执行 `python main.py` 运行主程序，稍等片刻即可在控制台看到清洗过程的实时输出，清洗完成后所有结果文件将自动保存在 `output/` 目录中。如需验证清洗是否成功，可以运行我额外编写的 `python test_success.py` 测试脚本，它会自动检查输出文件的完整性和数据质量。
+### 1. 创建虚拟环境
+
+```bash
+python -m venv .venv
+激活虚拟环境：
+
+Windows: .venv\Scripts\activate
+
+Linux/Mac: source .venv/bin/activate
+
+2. 安装依赖
+bash
+pip install -r requirements.txt
+3. 准备数据文件
+将 online_retail_II.csv 放入 scripts/data/ 目录
+
+4. 运行程序
+bash
+python main.py
+输出文件
+程序运行后会在 output/ 目录生成：
+
+文件	说明
+cleaned_online_retail.csv	清洗后的数据
+cleaning_report.json	JSON 格式统计报告
+cleaning_report.txt	TXT 格式统计报告
+项目结构
+text
+.
+├── main.py              # 主程序
+├── requirements.txt     # 依赖包
+├── scripts/
+│   └── data/           # 原始数据目录
+├── output/             # 输出目录
+└── README.md           # 项目说明
+实现思路
+使用 latin1 编码读取 CSV，避免乱码
+
+先去重后过滤，提高处理效率
+
+删除 Customer ID 为空、Quantity ≤ 0、Price ≤ 0 的无效数据
+
+统一 InvoiceDate 为 datetime 格式
+
+导出清洗结果并生成统计报告
